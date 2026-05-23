@@ -1,0 +1,703 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bangla Faceless Video AI</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .text-primary { color: #818cf8; }
+        .bg-primary { background-color: #6366f1; }
+        .to-secondary { --tw-gradient-to: #c084fc var(--tw-gradient-to-position); }
+        
+        /* Loading Animation */
+        .loader {
+            border: 3px solid rgba(255, 255, 255, 0.1);
+            border-left-color: #818cf8;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #1e293b; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: #475569; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #64748b; }
+
+        /* Toast Notifications */
+        #toast-container {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .toast {
+            padding: 12px 20px;
+            border-radius: 8px;
+            color: white;
+            font-size: 14px;
+            font-weight: 500;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            opacity: 0;
+            transform: translateY(20px);
+            animation: slideIn 0.3s forwards, fadeOut 0.3s 2.7s forwards;
+        }
+        .toast.error { background-color: #ef4444; }
+        .toast.success { background-color: #10b981; }
+        .toast.info { background-color: #3b82f6; }
+        
+        @keyframes slideIn { to { opacity: 1; transform: translateY(0); } }
+        @keyframes fadeOut { to { opacity: 0; transform: translateY(-10px); } }
+    </style>
+</head>
+<body class="flex flex-col items-center py-10 px-4">
+
+    <!-- Header -->
+    <header class="w-full max-w-5xl flex justify-between items-center mb-10">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-500 flex items-center justify-center shadow-lg">
+                <i class="fa-solid fa-video text-white"></i>
+            </div>
+            <h1 class="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-indigo-400 to-purple-400">
+                Bangla Video AI
+            </h1>
+        </div>
+        <div id="user-profile" class="flex items-center gap-3 bg-slate-800 py-2 px-4 rounded-full border border-slate-700">
+            <div class="w-6 h-6 rounded-full bg-indigo-500 flex items-center justify-center text-xs font-bold">U</div>
+            <span class="text-sm font-medium">Logged in</span>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="w-full max-w-5xl flex flex-col items-center flex-grow" id="app-container">
+        
+        <!-- View 1: Dashboard (Input Phase) -->
+        <div id="dashboard-view" class="w-full max-w-3xl flex flex-col gap-6">
+            <div class="text-center mb-4">
+                <h2 class="text-3xl font-bold mb-2">Create a Faceless Bangla Video</h2>
+                <p class="text-slate-400">Generate a script, voiceover, and visual scenes directly from a topic or link.</p>
+            </div>
+
+            <div class="glass-panel rounded-2xl p-6 shadow-xl border border-slate-700">
+                <label for="topic-input" class="block text-sm font-medium text-slate-300 mb-2">Video Topic, Script, or URL</label>
+                <textarea id="topic-input" rows="5" class="w-full bg-slate-800/50 border border-slate-600 rounded-xl p-4 text-white focus:ring-2 focus:ring-indigo-500 focus:border-transparent outline-none transition-all resize-none" placeholder="e.g., 'The history of space exploration', 'Top 5 places to visit in Dhaka', or paste a YouTube URL..."></textarea>
+                
+                <div class="mt-6 flex justify-end">
+                    <button id="generate-btn" class="bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white font-bold py-3 px-8 rounded-xl shadow-lg transform hover:-translate-y-0.5 transition-all flex items-center gap-2">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> Build Script & Scenes
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- View 2: Progress Status View -->
+        <div id="progress-view" class="w-full max-w-2xl hidden flex-col glass-panel rounded-2xl p-8 shadow-2xl">
+            <h3 class="text-2xl font-bold mb-6 text-center">AI is working...</h3>
+            
+            <div class="space-y-6 relative before:absolute before:inset-0 before:ml-5 before:-translate-x-px md:before:mx-auto md:before:translate-x-0 before:h-full before:w-0.5 before:bg-gradient-to-b before:from-transparent before:via-slate-700 before:to-transparent">
+                
+                <!-- Step 1: Script -->
+                <div class="flex items-center gap-4 opacity-50 relative" id="step-1">
+                    <div class="step-icon w-10 h-10 rounded-full bg-slate-700 flex items-center justify-center border-2 border-slate-600 z-10 shrink-0">
+                        <i class="fa-solid fa-pen-nib text-slate-400"></i>
+                    </div>
+                    <div class="flex-grow pt-1">
+                        <h4 class="font-semibold text-slate-200">Writing Script & SEO</h4>
+                        <p class="text-xs text-slate-500">Translating to Bangla and generating scene prompts...</p>
+                    </div>
+                    <div class="step-status hidden"><div class="loader"></div></div>
+                </div>
+
+                <!-- Step 2: Audio -->
+                <div class="flex items-center gap-4 opacity-50 relative" id="step-2">
+                    <div class="step-icon w-10 h-10 rounded-full bg-slate-700 flex items-center justify-center border-2 border-slate-600 z-10 shrink-0">
+                        <i class="fa-solid fa-microphone-lines text-slate-400"></i>
+                    </div>
+                    <div class="flex-grow pt-1">
+                        <h4 class="font-semibold text-slate-200">Synthesizing Voiceover</h4>
+                        <p class="text-xs text-slate-500">Generating natural Bengali TTS audio...</p>
+                    </div>
+                    <div class="step-status hidden"><div class="loader"></div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- View 3: Scene Builder (Manual Upload/Selection) -->
+        <div id="upload-view" class="w-full max-w-4xl hidden flex-col gap-6">
+            <div class="glass-panel rounded-2xl p-8 shadow-xl border border-slate-700">
+                <h3 class="text-2xl font-bold mb-2">Scene Builder</h3>
+                <p class="text-slate-400 mb-6 text-sm">Review the generated script below. Provide an image for each scene using AI, Grounded Search, or Manual Upload to continue rendering.</p>
+                
+                <div id="upload-prompts-container" class="space-y-6 mb-8 max-h-[60vh] overflow-y-auto pr-2 rounded-xl">
+                    <!-- Dynamic scenes injected here -->
+                </div>
+                
+                <div class="flex justify-between items-center border-t border-slate-700 pt-6">
+                    <p class="text-sm text-slate-400 flex items-center gap-2">
+                        <i class="fa-solid fa-circle-info text-indigo-400"></i> All scenes require an image to proceed.
+                    </p>
+                    <button id="continue-render-btn" class="bg-primary hover:bg-indigo-500 text-white font-bold py-3 px-8 rounded-xl shadow-lg transition-all flex items-center gap-2">
+                        <i class="fa-solid fa-play"></i> Render Final Video
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- View 4: Render Progress -->
+        <div id="render-progress-view" class="w-full max-w-xl hidden flex-col gap-6 text-center glass-panel rounded-2xl p-10">
+            <div class="w-20 h-20 mx-auto rounded-full bg-slate-800 flex items-center justify-center border-4 border-indigo-500 border-t-transparent animate-spin mb-4">
+                <i class="fa-solid fa-clapperboard text-2xl text-indigo-400 animate-none"></i>
+            </div>
+            <h3 class="text-2xl font-bold text-white">Rendering Video</h3>
+            <p class="text-slate-400 text-sm mb-4">Compositing audio, scene images, and applying Ken Burns effects...</p>
+            <div class="w-full bg-slate-800 rounded-full h-2 mb-2">
+                <div class="bg-gradient-to-r from-indigo-500 to-purple-500 h-2 rounded-full w-full animate-pulse"></div>
+            </div>
+            <p class="text-xs text-slate-500">Please do not close this tab.</p>
+        </div>
+
+        <!-- View 5: Result View -->
+        <div id="result-view" class="w-full max-w-4xl hidden flex-col gap-6">
+            <div class="text-center mb-2">
+                <h2 class="text-3xl font-bold text-green-400"><i class="fa-solid fa-circle-check mr-2"></i> Render Complete!</h2>
+                <p class="text-slate-400 mt-2">Your faceless video is ready for YouTube.</p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Video Player -->
+                <div class="glass-panel rounded-2xl p-4 shadow-xl border border-slate-700 flex flex-col">
+                    <h3 class="font-semibold text-lg mb-3">Preview</h3>
+                    <div class="relative w-full aspect-video bg-black rounded-xl overflow-hidden border border-slate-600 mb-4">
+                        <video id="final-video-player" controls class="w-full h-full object-contain"></video>
+                    </div>
+                    <a id="download-btn" href="#" download="faceless_video.webm" class="mt-auto w-full bg-green-600 hover:bg-green-500 text-white font-bold py-3 px-4 rounded-xl shadow-lg transition-all flex items-center justify-center gap-2 text-center">
+                        <i class="fa-solid fa-download"></i> Download Video
+                    </a>
+                </div>
+
+                <!-- SEO Output -->
+                <div class="glass-panel rounded-2xl p-6 shadow-xl border border-slate-700 flex flex-col gap-4">
+                    <h3 class="font-semibold text-lg border-b border-slate-600 pb-2">YouTube Meta Data</h3>
+                    
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Generated Title</label>
+                        <div class="relative">
+                            <input type="text" id="result-title" class="w-full bg-slate-800 border border-slate-600 rounded-lg p-3 text-white text-sm pr-10" readonly>
+                            <button onclick="copyText('result-title')" class="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-2">
+                                <i class="fa-regular fa-copy"></i>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="flex-grow flex flex-col">
+                        <label class="block text-xs font-bold text-slate-400 uppercase tracking-wider mb-1">Description & Tags</label>
+                        <div class="relative flex-grow">
+                            <textarea id="result-desc" class="w-full h-full min-h-[150px] bg-slate-800 border border-slate-600 rounded-lg p-3 text-white text-sm resize-none pr-10" readonly></textarea>
+                            <button onclick="copyText('result-desc')" class="absolute right-2 top-2 text-slate-400 hover:text-white p-2">
+                                <i class="fa-regular fa-copy"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <button class="w-full bg-slate-700 hover:bg-slate-600 text-white font-bold py-3 px-4 rounded-xl transition-all flex items-center justify-center gap-2 mt-2" onclick="resetApp()">
+                        <i class="fa-solid fa-rotate-left"></i> Create Another Video
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Toast Container -->
+    <div id="toast-container"></div>
+
+    <script>
+        // API Key handles automatically in Canvas immersive environment
+        const apiKey = "AIzaSyCaOiSkesqA2fQ0OTCTo9ccMeEyCKRy6l4"; 
+        
+        // DOM Elements
+        const views = {
+            dashboard: document.getElementById('dashboard-view'),
+            progress: document.getElementById('progress-view'),
+            upload: document.getElementById('upload-view'),
+            renderProgress: document.getElementById('render-progress-view'),
+            result: document.getElementById('result-view')
+        };
+        
+        // App State
+        let currentProjectData = {
+            scriptDetails: null, // Holds scenes, title, desc
+            audioBlob: null,     // Holds the TTS audio blob
+            imageUrls: [],       // Holds base64 image strings mapped to scenes
+            finalVideoUrl: null  // Holds the rendered webm blob URL
+        };
+
+        // Utility: Show View
+        function showView(viewName) {
+            Object.values(views).forEach(v => {
+                v.classList.remove('flex');
+                v.classList.add('hidden');
+            });
+            views[viewName].classList.remove('hidden');
+            views[viewName].classList.add('flex');
+        }
+
+        // Utility: Toast Messages
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerHTML = `<i class="fa-solid ${type === 'error' ? 'fa-circle-exclamation' : 'fa-circle-info'} mr-2"></i> ${message}`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                if(container.contains(toast)) container.removeChild(toast);
+            }, 3000);
+        }
+
+        // Utility: Copy Text
+        function copyText(elementId) {
+            const el = document.getElementById(elementId);
+            el.select();
+            document.execCommand('copy');
+            showToast("Copied to clipboard!", "success");
+        }
+
+        // Utility: Reset App
+        function resetApp() {
+            currentProjectData = { scriptDetails: null, audioBlob: null, imageUrls: [], finalVideoUrl: null };
+            document.getElementById('topic-input').value = '';
+            showView('dashboard');
+        }
+
+        // Progress UI Helpers
+        function setStepActive(stepNum) {
+            const step = document.getElementById(`step-${stepNum}`);
+            step.classList.remove('opacity-50');
+            step.querySelector('.step-icon').classList.replace('bg-slate-700', 'bg-indigo-600');
+            step.querySelector('.step-icon').classList.replace('border-slate-600', 'border-indigo-400');
+            step.querySelector('.step-icon i').classList.replace('text-slate-400', 'text-white');
+            step.querySelector('.step-status').classList.remove('hidden');
+        }
+
+        function setStepComplete(stepNum) {
+            const step = document.getElementById(`step-${stepNum}`);
+            step.querySelector('.step-status').classList.add('hidden');
+            step.querySelector('.step-icon').innerHTML = '<i class="fa-solid fa-check text-white"></i>';
+            step.querySelector('.step-icon').classList.replace('bg-indigo-600', 'bg-green-500');
+            step.querySelector('.step-icon').classList.replace('border-indigo-400', 'border-green-400');
+        }
+
+        function resetSteps() {
+            [1, 2].forEach(num => {
+                const step = document.getElementById(`step-${num}`);
+                step.classList.add('opacity-50');
+                step.querySelector('.step-status').classList.add('hidden');
+                
+                let iconClass = num === 1 ? 'fa-pen-nib' : 'fa-microphone-lines';
+                step.querySelector('.step-icon').innerHTML = `<i class="fa-solid ${iconClass} text-slate-400"></i>`;
+                step.querySelector('.step-icon').className = 'step-icon w-10 h-10 rounded-full bg-slate-700 flex items-center justify-center border-2 border-slate-600 z-10 shrink-0';
+            });
+        }
+
+        // Step 1: Script & SEO generation via Gemini
+        async function generateScriptAndSEO(input) {
+            const prompt = `You are an expert YouTube content creator. The user wants a faceless video about: "${input}".
+            Create a highly engaging script broken down into exactly 3 logical scenes (to keep the generation fast for this demo).
+            For each scene, provide the spoken narration TRANSLATED into Bengali (Bangla). 
+            Also for each scene, generate a highly detailed English visual prompt for generating background images that match the narration.
+            Create an SEO optimized Bengali Title and Description.
+            Return ONLY a valid JSON object.`;
+
+            const payload = {
+                contents: [{ parts: [{ text: prompt }] }],
+                generationConfig: {
+                    responseMimeType: "application/json",
+                    responseSchema: {
+                        type: "OBJECT",
+                        properties: {
+                            scenes: {
+                                type: "ARRAY",
+                                description: "List of chronological scenes for the video.",
+                                items: {
+                                    type: "OBJECT",
+                                    properties: {
+                                        bangla_narration: { type: "STRING" },
+                                        image_prompt: { type: "STRING" }
+                                    },
+                                    required: ["bangla_narration", "image_prompt"]
+                                }
+                            },
+                            title: { type: "STRING", description: "SEO optimized Bengali title." },
+                            description: { type: "STRING", description: "SEO optimized Bengali YouTube description with hashtags." }
+                        },
+                        required: ["scenes", "title", "description"]
+                    }
+                }
+            };
+
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+            const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+            const result = await response.json();
+
+            if (result.candidates?.[0]?.content?.parts?.[0]?.text) {
+                const data = JSON.parse(result.candidates[0].content.parts[0].text);
+                data.bangla_script = data.scenes.map(s => s.bangla_narration).join(' ');
+                return data;
+            }
+            throw new Error("Failed to parse script generation response.");
+        }
+
+        // Step 2: Audio Synthesis via Gemini TTS
+        async function generateAudio(text) {
+            const payload = {
+                contents: [{ parts: [{ text: text }] }],
+                generationConfig: {
+                    responseModalities: ["AUDIO"],
+                    speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: "Puck" } } }
+                },
+                model: "gemini-2.5-flash-preview-tts"
+            };
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${apiKey}`;
+            const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+            const result = await response.json();
+            
+            const audioData = result?.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+            if (!audioData) throw new Error("Audio generation failed");
+
+            // Convert PCM16 Base64 to WAV Blob
+            const pcmData = base64ToArrayBuffer(audioData);
+            const pcm16 = new Int16Array(pcmData);
+            return pcmToWav(pcm16, 24000); // 24000Hz is standard for Gemini TTS
+        }
+
+        // Single Image Generation API
+        async function generateSingleImage(prompt, source) {
+            const payload = {
+                contents: [{ role: 'user', parts: [{ text: "Cinematic, highly detailed, YouTube background image: " + prompt }] }],
+                generationConfig: {
+                    responseModalities: ['IMAGE'],
+                    imageConfig: { aspectRatio: "16:9" }
+                },
+            };
+            if(source === 'search') payload.tools = [{ "google_search": {} }];
+
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.1-flash-image-preview:generateContent?key=${apiKey}`;
+            const response = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+            const result = await response.json();
+
+            const part = result?.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
+            if (part) {
+                return `data:${part.inlineData.mimeType};base64,${part.inlineData.data}`;
+            }
+            throw new Error("Image Generation failed");
+        }
+
+        // Audio conversion helpers
+        function base64ToArrayBuffer(base64) {
+            const binaryString = window.atob(base64);
+            const bytes = new Uint8Array(binaryString.length);
+            for (let i = 0; i < binaryString.length; i++) { bytes[i] = binaryString.charCodeAt(i); }
+            return bytes.buffer;
+        }
+
+        function pcmToWav(pcmData, sampleRate) {
+            const numChannels = 1;
+            const byteRate = sampleRate * numChannels * 2;
+            const buffer = new ArrayBuffer(44 + pcmData.byteLength);
+            const view = new DataView(buffer);
+
+            const writeString = (v, offset, str) => { for (let i=0; i<str.length; i++) v.setUint8(offset+i, str.charCodeAt(i)); };
+
+            writeString(view, 0, 'RIFF');
+            view.setUint32(4, 36 + pcmData.byteLength, true);
+            writeString(view, 8, 'WAVE');
+            writeString(view, 12, 'fmt ');
+            view.setUint32(16, 16, true);
+            view.setUint16(20, 1, true); 
+            view.setUint16(22, numChannels, true);
+            view.setUint32(24, sampleRate, true);
+            view.setUint32(28, byteRate, true);
+            view.setUint16(32, numChannels * 2, true);
+            view.setUint16(34, 16, true);
+            writeString(view, 36, 'data');
+            view.setUint32(40, pcmData.byteLength, true);
+
+            const pcmDataView = new Int16Array(buffer, 44, pcmData.length);
+            pcmDataView.set(pcmData);
+
+            return new Blob([buffer], { type: 'audio/wav' });
+        }
+
+        function fileToBase64(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.readAsDataURL(file);
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = error => reject(error);
+            });
+        }
+
+        // Populate the Scene Builder with dynamic rows
+        function populateSceneBuilder(scenes) {
+            const container = document.getElementById('upload-prompts-container');
+            container.innerHTML = '';
+            currentProjectData.imageUrls = new Array(scenes.length).fill(null);
+
+            scenes.forEach((scene, index) => {
+                const sceneDiv = document.createElement('div');
+                sceneDiv.className = "bg-slate-800/80 p-6 rounded-xl border border-slate-600 flex flex-col gap-4";
+                sceneDiv.innerHTML = `
+                    <div class="flex justify-between items-start">
+                        <h4 class="text-xl font-bold text-indigo-400">Scene ${index + 1}</h4>
+                        <span class="text-xs px-3 py-1 bg-red-900/50 text-red-400 rounded-full border border-red-800 status-badge shadow-inner">Requires Image</span>
+                    </div>
+                    <div class="space-y-3 bg-slate-900/50 p-4 rounded-lg border border-slate-700/50">
+                        <p class="text-sm text-slate-200 leading-relaxed"><strong class="text-indigo-300 block mb-1 uppercase tracking-wider text-xs">Bangla Narration:</strong> ${scene.bangla_narration}</p>
+                        <p class="text-sm text-slate-400 italic"><strong class="text-slate-500 block mb-1 uppercase tracking-wider text-xs">AI Prompt:</strong> ${scene.image_prompt}</p>
+                    </div>
+                    
+                    <div class="flex flex-wrap gap-3 mt-2">
+                        <button class="btn-gen-ai bg-indigo-600/20 hover:bg-indigo-600 text-indigo-300 hover:text-white border border-indigo-500/30 text-xs py-2 px-4 rounded-lg flex items-center gap-2 transition-all">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> AI Generate
+                        </button>
+                        <button class="btn-gen-search bg-emerald-600/20 hover:bg-emerald-600 text-emerald-300 hover:text-white border border-emerald-500/30 text-xs py-2 px-4 rounded-lg flex items-center gap-2 transition-all">
+                            <i class="fa-brands fa-google"></i> Grounded Search
+                        </button>
+                        <label class="bg-slate-700 hover:bg-slate-600 text-white border border-slate-500 text-xs py-2 px-4 rounded-lg flex items-center gap-2 cursor-pointer transition-all">
+                            <i class="fa-solid fa-upload"></i> Upload Image
+                            <input type="file" accept="image/*" class="hidden file-upload-input">
+                        </label>
+                    </div>
+                    
+                    <div class="preview-container hidden mt-4 relative rounded-xl overflow-hidden border-2 border-slate-600 aspect-video bg-black shadow-lg">
+                        <img class="w-full h-full object-cover scene-img-preview" src="">
+                        <div class="absolute inset-0 bg-slate-900/80 flex items-center justify-center loading-overlay hidden backdrop-blur-sm">
+                            <div class="loader"></div>
+                        </div>
+                    </div>
+                `;
+
+                // Scene interaction handlers
+                const setSceneImage = (base64) => {
+                    currentProjectData.imageUrls[index] = base64;
+                    const previewCont = sceneDiv.querySelector('.preview-container');
+                    const img = sceneDiv.querySelector('.scene-img-preview');
+                    const badge = sceneDiv.querySelector('.status-badge');
+                    
+                    img.src = base64;
+                    previewCont.classList.remove('hidden');
+                    sceneDiv.querySelector('.loading-overlay').classList.add('hidden');
+                    
+                    badge.textContent = "Image Ready";
+                    badge.className = "text-xs px-3 py-1 bg-green-900/50 text-green-400 rounded-full border border-green-800 status-badge shadow-inner";
+                    showToast(`Scene ${index + 1} image ready!`, 'success');
+                };
+
+                const showLoading = () => {
+                    sceneDiv.querySelector('.preview-container').classList.remove('hidden');
+                    sceneDiv.querySelector('.loading-overlay').classList.remove('hidden');
+                };
+
+                sceneDiv.querySelector('.btn-gen-ai').addEventListener('click', async () => {
+                    showLoading();
+                    try {
+                        const b64 = await generateSingleImage(scene.image_prompt, 'gemini');
+                        setSceneImage(b64);
+                    } catch(e) {
+                        showToast("Failed to generate image.", "error");
+                        sceneDiv.querySelector('.preview-container').classList.add('hidden');
+                    }
+                });
+
+                sceneDiv.querySelector('.btn-gen-search').addEventListener('click', async () => {
+                    showLoading();
+                    try {
+                        const b64 = await generateSingleImage(scene.image_prompt, 'search');
+                        setSceneImage(b64);
+                    } catch(e) {
+                        showToast("Failed to generate search image.", "error");
+                        sceneDiv.querySelector('.preview-container').classList.add('hidden');
+                    }
+                });
+
+                sceneDiv.querySelector('.file-upload-input').addEventListener('change', async (e) => {
+                    if (e.target.files && e.target.files[0]) {
+                        showLoading();
+                        try {
+                            const b64 = await fileToBase64(e.target.files[0]);
+                            setSceneImage(b64);
+                        } catch(e) {
+                            showToast("Failed to process upload.", "error");
+                            sceneDiv.querySelector('.preview-container').classList.add('hidden');
+                        }
+                    }
+                });
+
+                container.appendChild(sceneDiv);
+            });
+        }
+
+        async function executeRenderPhase() {
+            showView('renderProgress');
+
+            const canvas = document.createElement('canvas');
+            canvas.width = 1920; 
+            canvas.height = 1080;
+            const ctx = canvas.getContext('2d');
+
+            // Load all images into memory
+            const imgElements = await Promise.all(currentProjectData.imageUrls.map(url => {
+                return new Promise(res => {
+                    const img = new Image();
+                    img.onload = () => res(img);
+                    img.src = url;
+                });
+            }));
+
+            // Prepare Audio
+            const audioUrl = URL.createObjectURL(currentProjectData.audioBlob);
+            const audio = new Audio(audioUrl);
+            await new Promise(r => { audio.onloadedmetadata = r; audio.load(); });
+
+            // Setup MediaStream capture
+            const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            const dest = audioCtx.createMediaStreamDestination();
+            const source = audioCtx.createMediaElementSource(audio);
+            source.connect(dest);
+            source.connect(audioCtx.destination); // Also play to user speakers
+
+            const canvasStream = canvas.captureStream(30); // 30 FPS
+            const combinedStream = new MediaStream([
+                ...canvasStream.getVideoTracks(),
+                ...dest.stream.getAudioTracks()
+            ]);
+
+            const recorder = new MediaRecorder(combinedStream, { mimeType: 'video/webm' });
+            const chunks = [];
+            recorder.ondataavailable = e => { if (e.data.size > 0) chunks.push(e.data); };
+            
+            recorder.onstop = () => {
+                const videoBlob = new Blob(chunks, { type: 'video/webm' });
+                currentProjectData.finalVideoUrl = URL.createObjectURL(videoBlob);
+                
+                // Populate Result View
+                document.getElementById('final-video-player').src = currentProjectData.finalVideoUrl;
+                document.getElementById('download-btn').href = currentProjectData.finalVideoUrl;
+                document.getElementById('result-title').value = currentProjectData.scriptDetails.title;
+                document.getElementById('result-desc').value = currentProjectData.scriptDetails.description;
+                
+                showView('result');
+            };
+
+            // Start Render Loop
+            recorder.start();
+            audio.play();
+
+            function drawFrame() {
+                if(audio.ended) {
+                    recorder.stop();
+                    return;
+                }
+
+                const progress = audio.currentTime / audio.duration;
+                // Determine which scene image to show based on audio timeline
+                const sceneIndex = Math.min(Math.floor(progress * imgElements.length), imgElements.length - 1);
+                
+                const sceneDuration = audio.duration / imgElements.length;
+                const sceneStartTime = sceneIndex * sceneDuration;
+                const sceneProgress = (audio.currentTime - sceneStartTime) / sceneDuration; // 0.0 to 1.0 within this scene
+
+                const img = imgElements[sceneIndex];
+
+                // Clear background
+                ctx.fillStyle = "black";
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+                // Ken Burns Effect logic: Slow zoom in
+                const scale = 1.0 + (sceneProgress * 0.08); // Max 8% zoom
+                const sw = img.width, sh = img.height;
+                const cw = canvas.width, ch = canvas.height;
+                
+                // Calculate aspect ratio cover
+                const r = Math.max(cw / sw, ch / sh);
+                const drawW = sw * r;
+                const drawH = sh * r;
+
+                ctx.save();
+                ctx.translate(cw / 2, ch / 2);
+                ctx.scale(scale, scale);
+                ctx.drawImage(img, -drawW / 2, -drawH / 2, drawW, drawH);
+                ctx.restore();
+
+                requestAnimationFrame(drawFrame);
+            }
+            
+            drawFrame();
+        }
+
+        // Main Trigger
+        document.getElementById('generate-btn').addEventListener('click', async () => {
+            const input = document.getElementById('topic-input').value.trim();
+            if (!input) {
+                showToast("Please enter a topic or URL first.", "error");
+                return;
+            }
+
+            showView('progress');
+            resetSteps();
+
+            try {
+                // Step 1: Script & SEO
+                setStepActive(1);
+                currentProjectData.scriptDetails = await generateScriptAndSEO(input);
+                setStepComplete(1);
+
+                // Step 2: Audio
+                setStepActive(2);
+                currentProjectData.audioBlob = await generateAudio(currentProjectData.scriptDetails.bangla_script);
+                setStepComplete(2);
+
+                // Step 3: Transition to Scene Builder
+                populateSceneBuilder(currentProjectData.scriptDetails.scenes);
+                showView('upload');
+
+            } catch (error) {
+                console.error(error);
+                showToast(`Error during generation: ${error.message}`, "error");
+                setTimeout(() => showView('dashboard'), 3000);
+            }
+        });
+
+        // Continue Render Trigger
+        document.getElementById('continue-render-btn').addEventListener('click', () => {
+            if (currentProjectData.imageUrls.includes(null)) {
+                showToast("Please provide an image for EVERY scene to continue.", "error");
+                return;
+            }
+            executeRenderPhase();
+        });
+
+    </script>
+</body>
+</html>
